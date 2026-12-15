@@ -130,10 +130,21 @@ $('#c-tx').addEventListener('keydown',e=>{if(e.key==='Enter')$('#c-go').click()}
 $('#b-ntf').onclick=async()=>{if(!('Notification' in window)){alert('المتصفح لا يدعم الإشعارات');return}const p=await Notification.requestPermission();$('#b-ntf').textContent=p==='granted'?'🔔':'🔕'};
 if('Notification' in window&&Notification.permission==='granted')$('#b-ntf').textContent='🔔';
 $('#b-adm').onclick=async()=>{const a=$('#adm');if(!a.classList.contains('hide')){a.classList.add('hide');return}a.classList.remove('hide');await admLoad()};
+async function fn(body){const {data,error}=await sb.functions.invoke('manage-users',{body});
+  if(error){let m=error.message;try{const j=await error.context.json();if(j&&j.error)m=j.error}catch(e){}return{error:m}}
+  return data&&data.error?{error:data.error}:{ok:1}}
 async function admLoad(){
   const {data}=await sb.from('profiles').select('*').order('created_at',{ascending:false});
-  $('#adm').innerHTML='<b>المستخدمون والصلاحيات</b><table><tr><th>الاسم</th><th>البريد</th><th>الصلاحية</th></tr>'+(data||[]).map(u=>`<tr><td>${esc(u.name)}</td><td dir="ltr">${esc(disp(u.email))}</td><td><select data-u="${u.id}"${u.id===me.id?' disabled':''}>${Object.keys(ROLE_L).map(r=>`<option value="${r}"${u.role===r?' selected':''}>${ROLE_L[r]}</option>`).join('')}</select></td></tr>`).join('')+'</table><small>مسؤول: يرسل ويرد · مشاهد: يقرأ فقط · السيطرة: يغلق التبليغات · مدير: كل شي</small>';
+  $('#adm').innerHTML='<b>➕ إنشاء حساب مسؤول</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0"><input id="u-name" placeholder="الاسم"><input id="u-login" dir="ltr" placeholder="رقم الهاتف أو البريد"><input id="u-pw" dir="ltr" placeholder="كلمة السر (6 أحرف+)"><select id="u-role"><option value="supervisor">مسؤول (يرسل ويرد)</option><option value="viewer">مشاهد</option><option value="operator">السيطرة</option><option value="admin">مدير</option></select></div><button class="pri" id="u-go" style="width:100%">إنشاء الحساب</button><div class="err" id="u-err"></div><hr><b>المستخدمون والصلاحيات</b><table><tr><th>الاسم</th><th>الدخول</th><th>الصلاحية</th><th></th></tr>'+(data||[]).map(u=>`<tr><td>${esc(u.name)}</td><td dir="ltr">${esc(disp(u.email))}</td><td><select data-u="${u.id}"${u.id===me.id?' disabled':''}>${Object.keys(ROLE_L).map(r=>`<option value="${r}"${u.role===r?' selected':''}>${ROLE_L[r]}</option>`).join('')}</select></td><td>${u.id===me.id?'':`<button data-pw="${u.id}" title="كلمة سر جديدة">🔑</button> <button data-del="${u.id}" title="حذف">🗑</button>`}</td></tr>`).join('')+'</table><small>مسؤول: يرسل ويرد · مشاهد: يقرأ فقط · السيطرة: يغلق التبليغات · مدير: كل شي</small>';
 }
+$('#adm').onclick=async e=>{
+  const t=e.target;
+  if(t.id==='u-go'){const body={action:'create',name:$('#u-name').value.trim(),login:$('#u-login').value.trim(),password:$('#u-pw').value,role:$('#u-role').value};
+    $('#u-err').style.color='#b00020';$('#u-err').textContent='جاري الإنشاء…';const r=await fn(body);
+    if(r.error){$('#u-err').textContent=r.error;return}await admLoad();$('#u-err').style.color='#2c7a0b';$('#u-err').textContent='✔ تم إنشاء الحساب: '+body.name;['u-name','u-login','u-pw'].forEach(i=>$('#'+i).value='')}
+  if(t.dataset.pw){const v=prompt('كلمة السر الجديدة لهذا الحساب (6 أحرف على الأقل)');if(!v)return;const r=await fn({action:'setpw',id:t.dataset.pw,password:v});alert(r.error||'تم تغيير كلمة السر')}
+  if(t.dataset.del){if(!confirm('حذف هذا الحساب نهائياً؟'))return;const r=await fn({action:'delete',id:t.dataset.del});if(r.error)alert(r.error);else admLoad()}
+};
 $('#adm').onchange=async e=>{const u=e.target.dataset.u;if(!u)return;const {error}=await sb.from('profiles').update({role:e.target.value}).eq('id',u);if(error)alert(error.message);admLoad()};
 sb.auth.onAuthStateChange(()=>{setTimeout(boot,0)});boot();
 </script></body></html>
