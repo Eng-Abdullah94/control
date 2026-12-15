@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>تبليغات السيطرة</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0C447C">
+<style>
+:root{--pri:#0C447C;--acc:#378ADD;--soft:#E6F1FB;--bg:#F4F8FC;--amb:#EF9F27}
+*{box-sizing:border-box}body{margin:0;font-family:Tahoma,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:#12263F}
+header{position:sticky;top:0;z-index:5;background:var(--pri);color:#fff;display:flex;align-items:center;gap:8px;padding:10px 12px}
+header h1{font-size:1.05em;margin:0;flex:1}header .who{font-size:.8em;opacity:.85}
+button{font:inherit;cursor:pointer;border:1px solid #9bb6d4;background:#fff;color:var(--pri);border-radius:10px;padding:7px 12px;font-weight:700}
+button.pri{background:var(--amb);border-color:#b97a12;color:#000}button.ok{background:#92d050;border-color:#5f9c28;color:#000}
+input,select,textarea{font:inherit;padding:8px;border:1px solid #9bb6d4;border-radius:10px;background:#fff;width:100%}
+.card{background:#fff;border:1px solid #D6E4F3;border-radius:14px;padding:14px;margin:12px auto;max-width:720px}
+.center{max-width:420px;margin:8vh auto}.center h2{text-align:center;color:var(--pri)}
+label{display:block;font-weight:700;font-size:.9em;margin:8px 0 3px}.err{color:#b00020;font-size:.9em;min-height:1.2em;margin-top:6px}
+#app{max-width:760px;margin:0 auto;padding-bottom:230px}
+.tools{display:flex;gap:6px;padding:10px 12px;flex-wrap:wrap}.tools .on{background:var(--pri);color:#fff}
+.msg{background:#fff;border:1px solid #D6E4F3;border-radius:14px;margin:8px 12px;padding:10px 12px;border-inline-start:6px solid var(--acc)}
+.msg.al{border-inline-start-color:var(--amb)}.msg.closed{opacity:.72;border-inline-start-color:#6c8a3a}
+.msg .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.85em;color:#46607e}.msg .nm{font-weight:800;color:var(--pri)}
+.pill{background:var(--soft);border-radius:20px;padding:1px 10px;font-weight:700;color:var(--pri)}.pill.al{background:#FFE9C7;color:#7a4a00}.pill.st{background:#d9f2c4;color:#2c5a0b}.pill.op{background:#ffd6d6;color:#8a0000}
+.body{margin:6px 0;white-space:pre-wrap;word-break:break-word;font-size:1.02em}.tg{font-weight:700;color:#7a4a00}
+.rep{margin:6px 0 0;padding:6px 10px;background:var(--soft);border-radius:10px;font-size:.93em}.rep b{color:var(--pri)}
+.rrow{display:flex;gap:6px;margin-top:8px}.rrow input{flex:1}
+#comp{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:2px solid var(--pri);padding:8px 12px calc(8px + env(safe-area-inset-bottom));z-index:6}
+#comp .in{max-width:736px;margin:0 auto}#comp .r{display:flex;gap:6px;margin-bottom:6px}#comp .r>*{flex:1;min-width:0}
+table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #e1ebf6;padding:6px;text-align:center;font-size:.9em}
+.hide{display:none!important}.empty{text-align:center;color:#6a7f99;margin:30px}
+</style></head><body>
+<div id="v-auth" class="hide"><div class="card center">
+ <h2>🔔 تبليغات السيطرة</h2>
+ <div id="nmw" class="hide"><label>الاسم (يظهر مع تبليغاتك)</label><input id="a-name" autocomplete="name"></div>
+ <label>رقم الهاتف أو البريد الإلكتروني</label><input id="a-mail" type="text" autocomplete="username" dir="ltr" inputmode="email">
+ <label>كلمة السر</label><input id="a-pw" type="password" autocomplete="current-password" dir="ltr">
+ <div class="err" id="a-err"></div>
+ <button class="pri" id="a-go" style="width:100%;margin-top:6px">دخول</button>
+ <p style="text-align:center"><a href="#" id="a-sw">ليس لديك حساب؟ إنشاء حساب</a></p>
+</div></div>
+<div id="v-wait" class="hide"><div class="card center"><h2>⏳ بانتظار الموافقة</h2><p style="text-align:center">تم إنشاء حسابك. يحتاج موافقة المدير قبل ما تقدر ترسل أو تشوف التبليغات.</p><p style="text-align:center"><button id="w-out">تسجيل الخروج</button> <button id="w-re">تحديث</button></p></div></div>
+<div id="v-app" class="hide">
+ <header><h1>🔔 تبليغات السيطرة</h1><span class="who" id="who"></span><button id="b-adm" class="hide">👥</button><button id="b-ntf" title="تفعيل الإشعارات">🔕</button><button id="b-pw" title="تغيير كلمة السر">🔑</button><button id="b-out">خروج</button></header>
+ <div id="adm" class="card hide"></div>
+ <div class="tools"><button id="f-open" class="on">المفتوحة <span id="n-open"></span></button><button id="f-all">الكل</button></div>
+ <div id="app"><div id="list"></div></div>
+ <div id="comp"><div class="in" id="cin">
+  <div class="r"><select id="c-k"><option>تبليغ</option><option>تنبيه</option></select><select id="c-c"></select></div>
+  <div class="r hide" id="c-tw"><select id="c-sub"><option>محطة</option><option>مغذي</option></select><input id="c-tg" placeholder="اسم المحطة أو المغذي"></div>
+  <div class="r"><input id="c-tx" placeholder="اكتب التبليغ هنا…" style="flex:3"><button class="pri" id="c-go">إرسال</button></div>
+ </div></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script>
+const $=s=>document.querySelector(s),CATS=['حوادث','إطفاءات','تبليغات عامة','حرف حمل','استثناءات'],ROLE_L={admin:'مدير',operator:'السيطرة',supervisor:'مسؤول',viewer:'مشاهد',pending:'بانتظار الموافقة',blocked:'موقوف'};
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toMail=v=>v.includes('@')?v:v.replace(/\s+/g,'')+'@users.notices.local',disp=e=>String(e||'').replace('@users.notices.local','');
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let me=null,prof=null,notices=[],replies={},filt='open',mode='in',ch=null,seen=new Set(),first=true,poll=null;
+const pad=n=>String(n).padStart(2,'0'),nowD=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())},nowT=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+function show(id){['v-auth','v-wait','v-app'].forEach(x=>$('#'+x).classList.toggle('hide',x!==id))}
+$('#c-c').innerHTML=CATS.map(c=>`<option${c==='تبليغات عامة'?' selected':''}>${c}</option>`).join('');
+$('#c-c').onchange=()=>$('#c-tw').classList.toggle('hide',$('#c-c').value!=='حوادث');
+$('#a-sw').onclick=e=>{e.preventDefault();mode=mode==='in'?'up':'in';$('#nmw').classList.toggle('hide',mode==='in');$('#a-go').textContent=mode==='in'?'دخول':'إنشاء حساب';$('#a-sw').textContent=mode==='in'?'ليس لديك حساب؟ إنشاء حساب':'لديك حساب؟ تسجيل الدخول';$('#a-err').textContent=''};
+$('#a-go').onclick=async()=>{
+  const email=toMail($('#a-mail').value.trim()),password=$('#a-pw').value;$('#a-err').textContent='';
+  if(email==='@users.notices.local'||password.length<6){$('#a-err').textContent='اكتب رقم الهاتف أو البريد وكلمة سر لا تقل عن 6 أحرف';return}
+  if(mode==='up'){const name=$('#a-name').value.trim();if(!name){$('#a-err').textContent='اكتب اسمك';return}
+    const {data,error}=await sb.auth.signUp({email,password,options:{data:{name}}});
+    if(error){$('#a-err').textContent=error.message;return}
+    if(!data.session){$('#a-err').textContent='تم إنشاء الحساب. إذا طُلب تأكيد البريد فتحقق من بريدك ثم سجّل الدخول.';return}
+  }else{const {error}=await sb.auth.signInWithPassword({email,password});if(error){$('#a-err').textContent='الرقم/البريد أو كلمة السر غير صحيحة';return}}
+};
+$('#b-pw').onclick=async()=>{const v=prompt('اكتب كلمة السر الجديدة (6 أحرف على الأقل)');if(!v)return;if(v.length<6){alert('قصيرة');return}const {error}=await sb.auth.updateUser({password:v});alert(error?error.message:'تم تغيير كلمة السر')};
+$('#b-out').onclick=$('#w-out').onclick=()=>sb.auth.signOut();
+$('#w-re').onclick=()=>boot();
+async function boot(){
+  const {data:{session}}=await sb.auth.getSession();me=session&&session.user;
+  if(!me){stop();show('v-auth');return}
+  const {data:p}=await sb.from('profiles').select('*').eq('id',me.id).maybeSingle();prof=p;
+  if(!p||['pending','blocked'].includes(p.role)){stop();show('v-wait');$('#v-wait h2').textContent=p&&p.role==='blocked'?'⛔ الحساب موقوف':'⏳ بانتظار الموافقة';return}
+  show('v-app');$('#who').textContent=p.name+' — '+ROLE_L[p.role];
+  const canSend=['admin','operator','supervisor'].includes(p.role);$('#comp').classList.toggle('hide',!canSend);
+  $('#b-adm').classList.toggle('hide',p.role!=='admin');
+  await load();subscribe();
+}
+function stop(){if(ch){sb.removeChannel(ch);ch=null}clearInterval(poll)}
+async function load(){
+  const a=await sb.from('notices').select('*').order('created_at',{ascending:true}).limit(500);
+  const b=await sb.from('replies').select('*').order('created_at',{ascending:true}).limit(2000);
+  notices=a.data||[];replies={};(b.data||[]).forEach(r=>(replies[r.notice_id]=replies[r.notice_id]||[]).push(r));
+  notices.forEach(n=>{if(first)seen.add(n.id)});first=false;render();
+}
+function subscribe(){
+  stop();
+  ch=sb.channel('nt').on('postgres_changes',{event:'*',schema:'public',table:'notices'},p=>{
+     if(p.eventType==='INSERT'&&!seen.has(p.new.id)){seen.add(p.new.id);if(p.new.sender_id!==me.id)alertNew(p.new)}
+     load()}).on('postgres_changes',{event:'*',schema:'public',table:'replies'},()=>load()).subscribe();
+  poll=setInterval(load,30000);
+}
+function alertNew(n){
+  try{if(navigator.vibrate)navigator.vibrate(200);document.title='🔔 تبليغ جديد';setTimeout(()=>document.title='تبليغات السيطرة',6000);
+   if('Notification' in window&&Notification.permission==='granted')new Notification((n.kind==='تنبيه'?'🔔 تنبيه: ':'📢 تبليغ: ')+n.cat,{body:(n.sender_name?n.sender_name+': ':'')+n.body})}catch(e){}
+}
+function render(){
+  const op=notices.filter(n=>!n.closed);$('#n-open').textContent=op.length?'('+op.length+')':'';
+  const L=filt==='open'?op:notices;
+  const canClose=prof&&['admin','operator'].includes(prof.role),canRep=prof&&['admin','operator','supervisor'].includes(prof.role);
+  $('#list').innerHTML=L.length?L.map(n=>{const rs=replies[n.id]||[];
+   return `<div class="msg${n.kind==='تنبيه'?' al':''}${n.closed?' closed':''}"><div class="top"><span class="nm">${esc(n.sender_name||'—')}</span><span class="pill${n.kind==='تنبيه'?' al':''}">${n.kind==='تنبيه'?'🔔':'📢'} ${esc(n.kind)}</span><span class="pill">${esc(n.cat)}</span>${n.src==='auto'?'<span class="pill">تلقائي</span>':''}<span class="pill ${n.closed?'st':'op'}">${n.closed?'مغلق':'مفتوح'}</span><span dir="ltr">${esc(n.d)} ${esc(n.t)}</span></div>
+   ${n.target?`<div class="tg">${esc(n.sub)}: ${esc(n.target)}</div>`:''}<div class="body">${esc(n.body)}</div>${n.note?`<div class="note">📝 ${esc(n.note)}</div>`:''}
+   ${n.closed?`<div class="top">أُغلق ${esc(n.closed_by)} <span dir="ltr">${esc(n.d2)} ${esc(n.t2)}</span></div>`:''}
+   ${rs.map(r=>`<div class="rep"><b>${esc(r.sender_name)}:</b> ${esc(r.body)} <small dir="ltr">${esc(new Date(r.created_at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}))}</small></div>`).join('')}
+   ${canRep?`<div class="rrow"><input id="r-${n.id}" placeholder="رد…"><button data-rep="${n.id}">رد</button>${canClose&&!n.closed?`<button class="ok" data-cl="${n.id}">إغلاق</button>`:''}</div>`:''}</div>`}).join(''):'<div class="empty">لا توجد تبليغات'+(filt==='open'?' مفتوحة':'')+'</div>';
+}
+$('#list').onclick=async e=>{
+  const r=e.target.dataset.rep,c=e.target.dataset.cl;
+  if(r){const i=$('#r-'+r),v=i.value.trim();if(!v)return;const {error}=await sb.from('replies').insert({notice_id:r,body:v,sender_name:prof.name});if(error)alert('تعذر الإرسال: '+error.message);else{i.value='';load()}}
+  if(c){if(!confirm('إغلاق هذا التبليغ؟'))return;const {error}=await sb.from('notices').update({closed:true,closed_at:new Date().toISOString(),d2:nowD(),t2:nowT(),closed_by:prof.name}).eq('id',c);if(error)alert(error.message);else load()}
+};
+$('#f-open').onclick=()=>{filt='open';$('#f-open').classList.add('on');$('#f-all').classList.remove('on');render()};
+$('#f-all').onclick=()=>{filt='all';$('#f-all').classList.add('on');$('#f-open').classList.remove('on');render()};
+$('#c-go').onclick=async()=>{
+  const body=$('#c-tx').value.trim(),cat=$('#c-c').value,tg=$('#c-tg').value.trim();
+  if(!body){return}if(cat==='حوادث'&&!tg){alert('اكتب اسم المحطة أو المغذي');return}
+  const row={kind:$('#c-k').value,cat,sub:cat==='حوادث'?$('#c-sub').value:'',target:cat==='حوادث'?tg:'',body,sender_name:prof.name,src:'site',d:nowD(),t:nowT()};
+  $('#c-go').disabled=true;const {error}=await sb.from('notices').insert(row);$('#c-go').disabled=false;
+  if(error){alert('تعذر الإرسال: '+error.message);return}$('#c-tx').value='';$('#c-tg').value='';load();window.scrollTo(0,document.body.scrollHeight)
+};
+$('#c-tx').addEventListener('keydown',e=>{if(e.key==='Enter')$('#c-go').click()});
+$('#b-ntf').onclick=async()=>{if(!('Notification' in window)){alert('المتصفح لا يدعم الإشعارات');return}const p=await Notification.requestPermission();$('#b-ntf').textContent=p==='granted'?'🔔':'🔕'};
+if('Notification' in window&&Notification.permission==='granted')$('#b-ntf').textContent='🔔';
+$('#b-adm').onclick=async()=>{const a=$('#adm');if(!a.classList.contains('hide')){a.classList.add('hide');return}a.classList.remove('hide');await admLoad()};
+async function admLoad(){
+  const {data}=await sb.from('profiles').select('*').order('created_at',{ascending:false});
+  $('#adm').innerHTML='<b>المستخدمون والصلاحيات</b><table><tr><th>الاسم</th><th>البريد</th><th>الصلاحية</th></tr>'+(data||[]).map(u=>`<tr><td>${esc(u.name)}</td><td dir="ltr">${esc(disp(u.email))}</td><td><select data-u="${u.id}"${u.id===me.id?' disabled':''}>${Object.keys(ROLE_L).map(r=>`<option value="${r}"${u.role===r?' selected':''}>${ROLE_L[r]}</option>`).join('')}</select></td></tr>`).join('')+'</table><small>مسؤول: يرسل ويرد · مشاهد: يقرأ فقط · السيطرة: يغلق التبليغات · مدير: كل شي</small>';
+}
+$('#adm').onchange=async e=>{const u=e.target.dataset.u;if(!u)return;const {error}=await sb.from('profiles').update({role:e.target.value}).eq('id',u);if(error)alert(error.message);admLoad()};
+sb.auth.onAuthStateChange(()=>{setTimeout(boot,0)});boot();
+</script></body></html>
