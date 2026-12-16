@@ -51,6 +51,23 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #e1ebf6;
 .u-card select{width:auto}.rchip{font-size:.72em;border-radius:20px;padding:1px 9px;font-weight:700;background:#e3ecf7;color:#0C447C}.rchip.admin{background:#0C447C;color:#fff}.rchip.operator{background:#cfe9d4;color:#1b5e2a}.rchip.pending{background:#EF9F27;color:#000}.rchip.blocked{background:#ddd;color:#555}
 .sec{font-weight:800;color:var(--pri);margin:12px 0 4px}.legend{font-size:.82em;color:#4a5f7a;line-height:1.8;background:#f4f8fc;border-radius:10px;padding:8px 10px;margin-top:8px}
 .bad{color:#b00020}.okm{color:#1b6e2a}
+
+/* feeders */
+.tabs{display:flex;gap:6px;padding:8px 12px 0;max-width:760px;margin:0 auto}.tabs button{flex:1;border-radius:12px 12px 0 0;padding:9px}.tabs .on{background:var(--pri);color:#fff}
+#fdv{max-width:760px;margin:0 auto;padding:8px 12px 40px}
+.fdh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.85em;color:#46607e;margin-bottom:6px}
+.upd{border-radius:20px;padding:2px 10px;font-weight:800;font-size:.85em}.upd.g{background:#d9f2c4;color:#2c5a0b}.upd.a{background:#FFE9C7;color:#7a4a00}.upd.r{background:#ffd6d6;color:#8a0000}
+.fsum{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}.fsum div{background:#fff;border:1px solid #D6E4F3;border-radius:12px;text-align:center;padding:6px 2px;font-size:.8em;color:#46607e}.fsum b{display:block;font-size:1.35em;color:var(--pri)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.chips button{padding:4px 12px;border-radius:20px;font-size:.85em}.chips .on{background:var(--pri);color:#fff}
+.fc{background:#fff;border:1px solid #D6E4F3;border-radius:14px;margin:6px 0;overflow:hidden}.fc.on{border-inline-start:6px solid #3aa655}.fc.off{border-inline-start:6px solid #d64545}.fc.mn{border-inline-start:6px solid var(--amb)}
+.fc .hd2{display:flex;gap:8px;align-items:center;padding:9px 12px;cursor:pointer}.fc .nm2{flex:1}.fc .nm2 b{display:block}.fc .nm2 small{color:#5b6f88}
+.sp{border-radius:20px;padding:1px 10px;font-size:.78em;font-weight:800}.sp.on{background:#d9f2c4;color:#2c5a0b}.sp.off{background:#ffd6d6;color:#8a0000}.sp.mn{background:#FFE9C7;color:#7a4a00}
+.gch{display:inline-block;min-width:22px;text-align:center;border-radius:6px;background:#e3ecf7;color:var(--pri);font-weight:800;font-size:.78em;padding:0 5px}
+.hrs2{text-align:center;font-size:.75em;color:#5b6f88;min-width:54px}.hrs2 b{display:block;font-size:1.25em;color:var(--pri)}
+.det{display:none;border-top:1px dashed #cfe0f3;padding:8px 12px;background:#f7fafe;font-size:.9em}.fc.open .det{display:block}
+.det .kv{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin-bottom:6px}.det .kv span{color:#5b6f88}
+.pairs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0}.pairs div{background:#fff;border:1px solid #D6E4F3;border-radius:8px;text-align:center;padding:2px;font-size:.82em}.pairs .a{color:#1b7a3a;font-weight:800}.pairs .b{color:#b03030;font-weight:800}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:4px}.days div{background:#fff;border:1px solid #e1ebf6;border-radius:6px;text-align:center;font-size:.72em;padding:1px}.days i{display:block;font-style:normal;color:#8aa;font-size:.8em}
 .hide{display:none!important}.empty{text-align:center;color:#6a7f99;margin:30px}
 </style></head><body>
 <div id="v-auth" class="hide"><div class="card center">
@@ -67,7 +84,9 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #e1ebf6;
 <div id="v-app" class="hide">
  <header><h1>🔔 تبليغات السيطرة</h1><span class="who" id="who"></span><button id="b-adm" class="hide">👥</button><button id="b-ntf" title="تفعيل الإشعارات">🔕</button><button id="b-pw" title="تغيير كلمة السر">🔑</button><button id="b-out">خروج</button></header>
  <div id="adm" class="card hide"></div>
+ <div class="tabs hide" id="tabs"><button id="t-chat" class="on">💬 التبليغات</button><button id="t-fd">⚡ المغذيات</button></div>
  <div class="tools"><button id="f-open" class="on">المفتوحة <span id="n-open"></span></button><button id="f-all">الكل</button></div>
+ <div id="fdv" class="hide"></div>
  <div id="app"><div id="list"></div></div>
  <div id="comp"><div class="in" id="cin">
   <div class="r"><select id="c-k"><option>تبليغ</option><option>تنبيه</option></select><select id="c-c"></select></div>
@@ -106,11 +125,11 @@ async function boot(){
   const {data:p}=await sb.from('profiles').select('*').eq('id',me.id).maybeSingle();prof=p;
   if(!p||['pending','blocked'].includes(p.role)){stop();show('v-wait');$('#v-wait h2').textContent=p&&p.role==='blocked'?'⛔ الحساب موقوف':'⏳ بانتظار الموافقة';return}
   show('v-app');$('#who').textContent=p.name+' — '+ROLE_L[p.role];
-  const canSend=['admin','operator','supervisor'].includes(p.role);$('#comp').classList.toggle('hide',!canSend);
+  const canSend=['admin','operator','supervisor'].includes(p.role);canSendG=canSend;$('#tabs').classList.toggle('hide',!canSend);if(!canSend&&tab!=='chat')setTab('chat');fixComp();
   $('#b-adm').classList.toggle('hide',p.role!=='admin');
   await load();subscribe();
 }
-function stop(){if(ch){sb.removeChannel(ch);ch=null}clearInterval(poll)}
+function stop(){if(ch){sb.removeChannel(ch);ch=null}clearInterval(poll);clearInterval(fPoll)}
 async function load(){
   const a=await sb.from('notices').select('*').order('created_at',{ascending:true}).limit(500);
   const b=await sb.from('replies').select('*').order('created_at',{ascending:true}).limit(2000);
@@ -170,7 +189,7 @@ $('#c-go').onclick=async()=>{
 $('#c-tx').addEventListener('keydown',e=>{if(e.key==='Enter')$('#c-go').click()});
 $('#b-ntf').onclick=async()=>{if(!('Notification' in window)){alert('المتصفح لا يدعم الإشعارات');return}const p=await Notification.requestPermission();$('#b-ntf').textContent=p==='granted'?'🔔':'🔕'};
 if('Notification' in window&&Notification.permission==='granted')$('#b-ntf').textContent='🔔';
-$('#b-adm').onclick=async()=>{const a=$('#adm');if(!a.classList.contains('hide')){a.classList.add('hide');$('#comp').classList.remove('hide');return}a.classList.remove('hide');$('#comp').classList.add('hide');await admLoad()};
+$('#b-adm').onclick=async()=>{const a=$('#adm');if(!a.classList.contains('hide')){a.classList.add('hide');fixComp();return}a.classList.remove('hide');fixComp();await admLoad()};
 async function fn(body){const {data,error}=await sb.functions.invoke('manage-users',{body});
   if(error){let m=error.message;try{const j=await error.context.json();if(j&&j.error)m=j.error}catch(e){}return{error:m}}
   return data&&data.error?{error:data.error}:{ok:1}}
@@ -205,5 +224,54 @@ $('#adm').onclick=async e=>{
   if(t.dataset.del){if(!confirm('حذف هذا الحساب نهائياً؟'))return;const r=await fn({action:'delete',id:t.dataset.del});if(r.error)tst('✖ '+r.error,1);else{tst('🗑 تم حذف الحساب');admLoad()}}
 };
 $('#adm').onchange=e=>{const u=e.target.dataset.u;if(u)setRole(u,e.target.value)};
+
+/* ===== المغذيات (قراءة فقط من لقطة البرنامج) ===== */
+let tab='chat',snap=null,snapAt=null,fq='',ff='all',fOpen=new Set(),fMax=60,fPoll=null,canSendG=false;
+const hmm=m=>Math.floor(m/60)+':'+String(Math.round(m%60)).padStart(2,'0'),hh=h=>hmm(Math.round(h*60));
+function fixComp(){$('#comp').classList.toggle('hide',tab!=='chat'||!canSendG||!$('#adm').classList.contains('hide'))}
+function setTab(t){
+  tab=t;$('#t-chat').classList.toggle('on',t==='chat');$('#t-fd').classList.toggle('on',t==='fd');
+  $('.tools').classList.toggle('hide',t!=='chat');$('#app').classList.toggle('hide',t!=='chat');$('#fdv').classList.toggle('hide',t!=='fd');fixComp();
+  clearInterval(fPoll);if(t==='fd'){fLoad();fPoll=setInterval(fLoad,60000)}
+}
+$('#t-chat').onclick=()=>setTab('chat');$('#t-fd').onclick=()=>setTab('fd');
+async function fLoad(){
+  const {data,error}=await sb.from('snap').select('data,updated_at').eq('id',1).maybeSingle();
+  if(error){$('#fdv').innerHTML='<div class="empty">تعذر تحميل البيانات: '+esc(error.message)+'</div>';return}
+  if(!data){$('#fdv').innerHTML='<div class="empty">لم يُرسل البرنامج بيانات بعد. افتح البرنامج واربطه بالإنترنت.</div>';return}
+  snap=data.data;snapAt=new Date(data.updated_at);fRender()
+}
+function ago(d){const m=Math.max(0,Math.round((Date.now()-d)/60000));return m<1?'الآن':m<60?'قبل '+m+' دقيقة':m<1440?'قبل '+Math.floor(m/60)+' ساعة و'+(m%60)+' دقيقة':'قبل '+Math.floor(m/1440)+' يوم'}
+function fRender(){
+  if(!snap)return;const keep=$('#fq')&&document.activeElement===$('#fq');
+  const m=Math.round((Date.now()-snapAt)/60000),uc=m<=3?'g':m<=15?'a':'r';
+  const F=snap.F.map((r,i)=>({i,n:r[0],s:r[1],g:r[2],ld:r[3],w:r[4],last:r[5],rows:r[6],min:r[7],mon:r[8],mn:r[9],days:r[10]}));
+  const st=f=>f.mn?'mn':f.w?'on':'off',wk=F.filter(f=>f.w&&!f.mn),mw=wk.reduce((a,f)=>a+f.ld,0);
+  const q=fq.trim().toLowerCase();
+  let L=F.filter(f=>(ff==='all'||st(f)===ff)&&(!q||(f.n+' '+f.s).toLowerCase().includes(q)));
+  const cnt=k=>F.filter(f=>st(f)===k).length;
+  const col=['','#','#'];
+  const card=f=>{const c=st(f),o=fOpen.has(f.i),cells=f.rows.split(','),pairs=[];
+    for(let k=0;k<11;k++)if(cells[2*k]||cells[2*k+1])pairs.push(`<div class="a">ON ${esc(cells[2*k]||'—')}</div><div class="b">OFF ${esc(cells[2*k+1]||'—')}</div>`);
+    const dv=(f.days||'').split(','),nd=snap.nd,dn=dv.filter(v=>v!=='').length;
+    return `<div class="fc ${c}${o?' open':''}" data-f="${f.i}"><div class="hd2" data-f="${f.i}"><div class="nm2" data-f="${f.i}"><b data-f="${f.i}">${esc(f.n)}</b><small data-f="${f.i}">${esc(f.s)} · <span class="gch">مج ${f.g}</span>${f.last?' · آخر: '+esc(f.last):''}</small></div>
+     <span class="sp ${c}">${c==='on'?'🟢 يعمل':c==='off'?'🔴 مطفأ':'🛠 صيانة'}</span><div class="hrs2" data-f="${f.i}"><b>${hmm(f.min)}</b>اليوم</div><div class="hrs2" data-f="${f.i}"><b>${hh(f.mon)}</b>الشهر</div></div>
+     <div class="det"><div class="kv"><div><span>المحطة:</span> ${esc(f.s)}</div><div><span>المجموعة:</span> ${f.g}</div><div><span>الحمل:</span> ${f.ld} MW</div><div><span>الحالة:</span> ${c==='on'?'يعمل':c==='off'?'مطفأ':'قيد الصيانة'}</div>
+      <div><span>ساعات اليوم:</span> ${hmm(f.min)}</div><div><span>مجموع الشهر:</span> ${hh(f.mon)}</div><div><span>معدل يومي:</span> ${dn?hh(f.mon/dn):'—'}</div><div><span>أيام محسوبة:</span> ${dn}</div></div>
+      <b>جدول اليوم</b>${pairs.length?`<div class="pairs">${pairs.join('')}</div>`:'<div style="color:#6a7f99;margin:4px 0">لا توجد تبديلات اليوم</div>'}
+      <b>ساعات كل يوم (${esc(snap.mon)})</b><div class="days">${dv.map((v,k)=>`<div><i>${k+1}</i>${v===''?'·':hh(+v)}</div>`).join('')}</div></div></div>`};
+  $('#fdv').innerHTML=`<div class="fdh"><span class="upd ${uc}">⏱ آخر تحديث ${esc(ago(snapAt))}</span><span>📅 ${esc(snap.date||'—')} ${esc(snap.day||'')}</span>${snap.q?`<span>الحصة: ${esc(snap.q)}</span>`:''}${m>15?'<span class="bad">البرنامج غير متصل أو متوقف</span>':''}</div>
+   <div class="fsum"><div><b>${wk.length}</b>يعمل</div><div><b>${F.length-wk.length-cnt('mn')}</b>مطفأ</div><div><b>${Math.round(mw*10)/10}</b>MW شغّال</div></div>
+   <input id="fq" placeholder="🔍 ابحث باسم المغذي أو المحطة" value="${esc(fq)}">
+   <div class="chips">${[['all','الكل ('+F.length+')'],['on','يعمل ('+cnt('on')+')'],['off','مطفأ ('+cnt('off')+')'],['mn','صيانة ('+cnt('mn')+')']].map(([k,t])=>`<button data-ff="${k}" class="${ff===k?'on':''}">${t}</button>`).join('')}</div>
+   ${L.length?L.slice(0,fMax).map(card).join('')+(L.length>fMax?`<button id="fmore" style="width:100%;margin-top:6px">عرض المزيد (${L.length-fMax})</button>`:''):'<div class="empty">لا توجد نتائج</div>'}`;
+  if(keep){const i=$('#fq');i.focus();i.setSelectionRange(i.value.length,i.value.length)}
+}
+$('#fdv').addEventListener('input',e=>{if(e.target.id==='fq'){fq=e.target.value;fMax=60;fRender()}});
+$('#fdv').addEventListener('click',e=>{
+  const b=e.target.closest('[data-ff]');if(b){ff=b.dataset.ff;fMax=60;fRender();return}
+  if(e.target.id==='fmore'){fMax+=60;fRender();return}
+  const c=e.target.closest('[data-f]');if(c&&!e.target.closest('.det')){const i=+c.dataset.f;fOpen.has(i)?fOpen.delete(i):fOpen.add(i);fRender()}
+});
 sb.auth.onAuthStateChange(()=>{setTimeout(boot,0)});boot();
 </script></body></html>
